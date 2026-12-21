@@ -7,6 +7,8 @@ description = "One command for every project's tasks: finds package.json, Makefi
 readme = "README.md"
 keywords = ["task-runner", "cli", "make", "npm", "just"]
 categories = ["command-line-utilities", "development-tools"]
+license = "MIT"
+license-file = "LICENSE.txt"
 
 [[bin]]
 name = "run"
