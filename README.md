@@ -1,13 +1,14 @@
 # Just Run
 
-A simple runner to streamline the muscle memory when running task's commands.
+**One command for every project's tasks.**
 
-Every project keeps its tasks somewhere different: `npm run`, `make`, `just`,
-`deno task`, `composer run-script`, `uv run poe`, `cargo`, `go`. `run` finds
-the task file for you and calls the right tool, so `run test` works whatever the project uses.
+Every project runs its tasks differently: `npm run`, `make`, `just`,
+`deno task`, `cargo`, `go`, `uv run`... With `run`, you don't have to
+remember which. Type `run test` and it finds the project's task file and
+calls the right tool.
 
 ```console
-$ run help
+$ run
 run — task runner  ~/code/my-app
 
 package.json (pnpm) (npm:)
@@ -22,140 +23,185 @@ $ run test
 → pnpm run test
 ```
 
-## Requirements
-
-- The tool for each task file you use (`npm`/`pnpm`/`yarn`/`bun`, `make`,
-  `just`, `deno`, `composer`, `uv`/`poetry`/`pdm`/`hatch` or `pip`, `cargo`,
-  `go`, `mvn` or `gradle`). A project's `mvnw` or `gradlew` is used when it has
-  one.
-  `run` only calls them and does not install them.
-
-`run` itself is a single binary with nothing else to install.
-
 ## Install
 
-### Homebrew (macOS and Linux)
+With [Homebrew](https://brew.sh) (macOS and Linux):
 
 ```sh
 brew install renansigolo/tap/just-run
 ```
 
-This installs the `run` command. `brew upgrade just-run` updates it.
+Then try it in any project folder:
 
-### From source
+```sh
+run
+```
 
-With [Rust](https://rustup.rs) installed, from a copy of this repository:
+<details>
+<summary>Other ways to install, update or remove it</summary>
+
+**From source**, with [Rust](https://rustup.rs) installed, in a copy of this
+repository:
 
 ```sh
 cargo install --path .
 ```
 
-This builds `run` into `~/.cargo/bin`, which the Rust installer puts on your
-`PATH`.
+**Update:** `brew upgrade just-run`, or rerun `cargo install --path .`
 
-### Check that it works
+**Uninstall:** `brew uninstall just-run`, or `cargo uninstall just-run`
 
-```sh
-run help
-```
+**`command not found: run`?** Open a new terminal. If it still happens with
+Homebrew, check that `eval "$(brew shellenv)"` is in your `~/.zprofile`.
 
-If you get `command not found: run`, open a new terminal. With Homebrew, also
-check that `brew shellenv` is in your `~/.zprofile`.
+</details>
 
-### Using a different name
-
-The command uses whatever name you run it by, for example in its help
-output. To call it `jr`, link it under that name from a folder on your `PATH`:
-
-```sh
-mkdir -p ~/.local/bin
-ln -s "$(command -v run)" ~/.local/bin/jr
-```
-
-`~/.local/bin` is often not on your `PATH`, including by default on macOS. If
-`jr help` says `command not found`, add this line to your `~/.zshrc` (zsh, the
-macOS default) or `~/.bashrc` (bash), then open a new terminal:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Avoid names your shell already uses: in zsh, for example, `r` is a built-in
-command and runs instead of `run`.
-
-### Uninstall
-
-```sh
-brew uninstall just-run      # if you installed with Homebrew
-cargo uninstall just-run     # if you installed from source
-```
+`run` only calls your project's tools (npm, make, cargo...). It doesn't install
+them.
 
 ## Usage
 
+| Command                | What it does                                                   |
+| ---------------------- | -------------------------------------------------------------- |
+| `run`                  | List this project's tasks (same as `run help`)                 |
+| `run <task> [args...]` | Run a task. Extra arguments go to the task                     |
+| `run <command>`        | Not a task? It's passed to the project's tool: `run add react` |
+| `run <file> [args...]` | Run a script with the right interpreter: `run deploy.sh`       |
+| `run <source>:<task>`  | Run a task from a specific file: `run make:test`               |
+
+`run` shows the command it calls (`→ pnpm run test`) and exits with that
+command's exit code, so it also works in scripts and CI.
+
+You can run it from any subfolder: `run` looks in the current folder first,
+then in each parent folder.
+
+### Examples
+
 ```sh
-run help                  # list the tasks in this project (also: ls, list, -h, --help, or no arguments)
-run <task> [args...]      # run a task, passing any extra arguments to it
-run <source>:<task>       # run a task from a specific task file
-run <command> [args...]   # not a task? it's passed to the project's tool (see below)
-run <file> [args...]      # run a script with the interpreter for its extension
+run dev                    # start the dev server, whatever the project uses
+run test --watch           # pass extra arguments to the task
+run add react              # not a task, so it runs: pnpm add react
+run make:build VERSION=2   # pick the Makefile's build when two files have one
+run deploy.sh staging      # a script: bash deploy.sh staging
 ```
 
-Before starting a task, `run` prints the command it calls (for example
-`→ make -f Makefile build`). It exits with the task's own exit code, so it
-works in scripts and CI.
+## Supported projects
 
-### Where tasks come from
+| Project file         | Tasks you get                                                  | Runs with                                  |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------ |
+| `package.json`       | its `scripts`                                                  | npm, pnpm, yarn or bun (from the lockfile) |
+| `Makefile`           | its targets                                                    | `make`                                     |
+| `justfile`           | its recipes                                                    | `just`                                     |
+| `deno.json`          | its `tasks`                                                    | `deno task`                                |
+| `composer.json`      | its `scripts`                                                  | `composer run-script`                      |
+| `pyproject.toml`     | Poe, PDM and Hatch tasks, project scripts, `test` for pytest   | uv, poetry, pdm or hatch                   |
+| `requirements*.txt`  | `install`, `install:dev`, `test`                               | the project's `.venv` Python               |
+| `Cargo.toml`         | `build`, `test`, `run`, `lint`, `release`... and cargo aliases | `cargo`                                    |
+| `go.mod`             | `build`, `test`, `run`, `tidy`... and go tools                 | `go`                                       |
+| `pom.xml`            | `compile`, `test`, `package`..., `run` for Spring Boot         | `./mvnw` or `mvn`                          |
+| `build.gradle(.kts)` | `build`, `test`, `check`..., `run` for apps                    | `./gradlew` or `gradle`                    |
 
-`run` looks in the current folder for these files. If there are none, it
-checks each parent folder in turn and uses the first one that has any. Tasks
-run in that folder, except Python, cargo and go commands, which run in your
-current folder because those tools find their project file themselves (so
-`run test` in a Go subpackage tests that package).
+The details for each are [at the end](#details-by-project-type).
 
-| Source     | Files                                         | Runs                                                            |
-| ---------- | --------------------------------------------- | --------------------------------------------------------------- |
-| `npm`      | `package.json` (`scripts`)                    | `npm run <task> -- <args>`, `pnpm run`, `yarn run` or `bun run` |
-| `make`     | `GNUmakefile`, `Makefile`, `makefile`         | `make -f <file> <task> <args>`                                  |
-| `just`     | `justfile`, `Justfile`, `.justfile`           | `just --justfile <file> <task> <args>`                          |
-| `deno`     | `deno.json` (`tasks`)                         | `deno task <task> <args>`                                       |
-| `composer` | `composer.json` (`scripts`)                   | `composer run-script <task> -- <args>`                          |
-| `python`   | `pyproject.toml`                              | see below                                                       |
-| `pip`      | `*requirements*.txt`                          | see below                                                       |
-| `cargo`    | `Cargo.toml`                                  | `cargo <task> <args>`                                           |
-| `go`       | `go.mod`                                      | `go <task> <args>`                                              |
-| `maven`    | `pom.xml`                                     | `./mvnw <goal> <args>` or `mvn`                                 |
-| `gradle`   | `build.gradle(.kts)`, `settings.gradle(.kts)` | `./gradlew <task> <args>` or `gradle`                           |
+## Good to know
 
-**Package manager:** for `package.json`, `run` uses the `packageManager` field
-if there is one. Otherwise it uses the lockfile it finds (`pnpm-lock.yaml`,
-`yarn.lock`, `bun.lock`/`bun.lockb` or `package-lock.json`), also checking
-parent folders so packages in a monorepo use the root's lockfile. If it finds
-neither, it uses `npm`.
+**Two files with the same task.** The file higher in the table wins. The other
+task is greyed out in `run help`, and you can still run it with a prefix:
+`run make:test`.
 
-**Python:** a `pyproject.toml` adds:
+**Commands that aren't tasks** go to the project's main tool, so `run` works
+as a shortcut for it: `run install` runs `pnpm install`, `run add serde` runs
+`cargo add serde`. `run help` shows which tool that is on its last line. To
+pick another tool, add its prefix: `run cargo:tree`.
+
+**Scripts** run with the interpreter for their extension, even in a folder
+with no project files:
+
+| Extension                            | Runs with                                    |
+| ------------------------------------ | -------------------------------------------- |
+| `.sh`, `.bash`, `.zsh`, `.fish`      | `bash`, `zsh`, `fish`                        |
+| `.js`, `.ts` (and `.mjs`, `.mts`...) | `node` (Node 24+ runs TypeScript directly)   |
+| `.py`                                | the project's `.venv` Python, else `python3` |
+| `.rb`, `.php`, `.pl`                 | `ruby`, `php`, `perl`                        |
+| `.go`, `.java`, `.ps1`               | `go run`, `java`, `pwsh -File`               |
+
+**Typos** are passed to the tool, which reports the error. In a project with
+only a Makefile or justfile, `run` suggests similar task names.
+
+**Colour** is on in a terminal. Set `NO_COLOR=1` to turn it off, or
+`FORCE_COLOR=1` to keep it when piping.
+
+**A shorter name.** `run` uses whatever name you call it by. To use `jr`, link
+it from a folder on your `PATH`:
+
+```sh
+ln -s "$(command -v run)" ~/.local/bin/jr
+```
+
+Avoid names your shell already uses: in zsh, `r` is a built-in command.
+
+## Details by project type
+
+<details>
+<summary><b>JavaScript</b> (package.json)</summary>
+
+`run` uses the `packageManager` field in `package.json` if there is one.
+Otherwise it goes by the lockfile (`pnpm-lock.yaml`, `yarn.lock`,
+`bun.lock`/`bun.lockb` or `package-lock.json`), also looking in parent folders,
+so packages in a monorepo use the root's lockfile. If there's none, it uses
+npm.
+
+With npm, extra arguments are passed after `--`: `run test --watch` runs
+`npm run test -- --watch`.
+
+</details>
+
+<details>
+<summary><b>Make and just</b></summary>
+
+Task descriptions in `run help` come from:
+
+- **Makefile:** a `## description` after the target, or a `#` comment on the
+  line above. Targets starting with `.` and pattern rules (`%`) are hidden.
+- **justfile:** a `#` comment above the recipe. Recipes starting with `_` are
+  hidden.
+
+Commands that aren't tasks never go to `make` or `just`; use the prefix
+instead: `run make:out/app.o`.
+
+</details>
+
+<details>
+<summary><b>Deno and Composer</b></summary>
+
+Descriptions come from a deno task's `description` and from composer's
+`scripts-descriptions`.
+
+</details>
+
+<details>
+<summary><b>Python</b> (pyproject.toml, requirements.txt)</summary>
+
+A `pyproject.toml` gives you:
 
 - [Poe the Poet](https://poethepoet.natn.io) tasks (`[tool.poe.tasks]`), run
-  with `uv run poe <task>` (or `poetry run poe`, and so on)
+  with `uv run poe <task>`
 - PDM scripts (`[tool.pdm.scripts]`), run with `pdm run <task>`
-- Hatch scripts (`[tool.hatch.envs.<env>.scripts]`), run with `hatch run
-  <task>`; scripts outside the default environment are named `<env>:<task>`
+- Hatch scripts (`[tool.hatch.envs.<env>.scripts]`), run with `hatch run`.
+  Scripts outside the default environment are named `<env>:<task>`.
 - the project's own commands (`[project.scripts]`, `[tool.poetry.scripts]`),
   run with `uv run <name>`
-- `test`, running `uv run pytest`, when the project uses pytest (a
-  `[tool.pytest.ini_options]` section, a `pytest.ini` or `conftest.py`, or
-  pytest in its dependencies) and doesn't define its own `test`
+- `test`, which runs pytest, if the project uses pytest and has no `test` of
+  its own
 
-The tool is found from the lockfile (`uv.lock`, `poetry.lock` or `pdm.lock`,
-also in parent folders), then from a `[tool.poetry]`, `[tool.pdm]` or
-`[tool.hatch.envs]` section. If there's neither, it's uv. A `pyproject.toml`
-with no tasks still counts, so `run sync` or `run add httpx` reach uv.
+The tool is uv, poetry or pdm depending on the lockfile, or on a
+`[tool.poetry]`, `[tool.pdm]` or `[tool.hatch.envs]` section; otherwise uv.
+Even with no tasks, `run sync` or `run add httpx` go to that tool.
 
-**Requirements files:** in a folder with no `pyproject.toml`, any `.txt` file
-whose name contains `requirements` adds an install task: `requirements.txt`
-gives `install`, and `requirements-dev.txt` or `dev-requirements.txt` give
-`install:dev`. `test` runs pytest when a requirements file lists it (or there's
-pytest config). Everything runs with the project's virtualenv, so packages
-don't end up in your system Python:
+**Without a pyproject.toml**, requirements files give install tasks.
+`requirements.txt` gives `install`; `requirements-dev.txt` or
+`dev-requirements.txt` gives `install:dev`. They run with the project's
+`.venv` (or `venv`), so packages stay out of your system Python:
 
 ```sh
 run install:dev    # → .venv/bin/python -m pip install -r requirements-dev.txt
@@ -163,141 +209,62 @@ run test           # → .venv/bin/python -m pytest
 run freeze         # → .venv/bin/python -m pip freeze
 ```
 
-`run` looks for `.venv`, then `venv`, in the project folder. If there's neither,
-it uses `python3` from your `PATH` and says so in `run help`; create one with
-`python3 -m venv .venv`. These commands run in the project folder, so paths in
-`-r` lines work from anywhere inside it.
+With no virtualenv, `run help` says so and `python3` is used. Create one with
+`python3 -m venv .venv`.
 
-**Cargo:** a `Cargo.toml` adds the common cargo commands as tasks (`build`,
-`check`, `test`, `run`, `bench`, `doc`, `fmt`, `clippy`, `clean`, `update`),
-so `run test` runs `cargo test`. It also adds any aliases from
-`.cargo/config.toml` in the project, its parent folders and `~/.cargo` (or
-`$CARGO_HOME`). To pass arguments to your program, put them after `--`:
+</details>
+
+<details>
+<summary><b>Rust</b> (Cargo.toml)</summary>
+
+You get the common cargo commands (`build`, `check`, `test`, `run`, `bench`,
+`doc`, `fmt`, `clippy`, `clean`, `update`) and two shortcuts:
+
+```sh
+run lint       # → cargo clippy
+run fix        # → cargo clippy --fix
+run release    # → cargo build --release
+```
+
+Aliases from `.cargo/config.toml` (in the project, its parent folders or
+`~/.cargo`) are listed too. An alias named `lint` or `release` replaces the
+shortcut.
+
+To pass arguments to your program, put them after `--`:
 `run run -- --port 8080`.
 
-**Go:** a `go.mod` adds the common go commands as tasks (`build`, `test`,
-`run`, `vet`, `fmt`, `generate`, and `tidy` for `go mod tidy`), so `run test
-./...` runs `go test ./...`. It also adds each `tool` the go.mod declares
-(Go 1.24+) under its short name, so `run stringer` runs
-`go tool golang.org/x/tools/cmd/stringer`.
+</details>
 
-**Maven:** a `pom.xml` adds the lifecycle phases as tasks (`clean`, `compile`,
-`test`, `package`, `verify`, `install`). With the Spring Boot plugin, `run`
-runs `spring-boot:run` (or `exec:java` with the exec plugin), and with Quarkus,
-`dev` runs `quarkus:dev`. Maven commands run in the folder with the `pom.xml`.
+<details>
+<summary><b>Go</b> (go.mod)</summary>
 
-**Gradle:** a `build.gradle(.kts)` or `settings.gradle(.kts)` adds `build`,
-`assemble`, `test`, `check` and `clean`. With the `application` plugin `run`
-runs `run`, with Spring Boot it runs `bootRun`, and with Quarkus `dev` runs
-`quarkusDev`. `run` doesn't ask Gradle for its full task list, because that
-takes seconds; other tasks still work, as below. Gradle commands run in your
-current folder, so in a subproject they run that subproject's tasks.
+You get `build`, `test`, `run`, `vet`, `fmt`, `generate` and `tidy` (for
+`go mod tidy`). Each `tool` declared in go.mod (Go 1.24+) is a task under its
+short name: `run stringer` runs `go tool golang.org/x/tools/cmd/stringer`.
 
-Both use the project's wrapper (`mvnw`, `gradlew`) from the project folder or a
-parent folder, and `mvn` or `gradle` from your `PATH` if there's none.
+Go commands run in your current folder, so `run test` in a subpackage tests
+that package.
 
-Cargo, Go, Maven and Gradle are checked last, so a task with the same name in
-another task file wins, including Python's.
+</details>
 
-**Task descriptions** in `run help` come from:
+<details>
+<summary><b>Java</b> (Maven, Gradle)</summary>
 
-- **Makefile:** a `## description` after the target, or a `#` comment on the
-  line above. Targets starting with `.` and pattern rules (`%`) are hidden.
-- **justfile:** a `#` comment above the recipe. Recipes starting with `_` are
-  hidden.
-- **composer.json:** `scripts-descriptions`.
-- **deno.json:** a task's `description`.
-- **Cargo aliases:** the command they expand to.
-- **Go tools:** the package path.
-- **Poe, PDM and Hatch:** the task's `help` if it has one, otherwise its
-  command.
-- **Python commands:** the function they call.
-- **Anything else:** the command itself.
+**Maven** gives the lifecycle phases (`clean`, `compile`, `test`, `package`,
+`verify`, `install`). `run` starts the app with the Spring Boot plugin
+(`spring-boot:run`) or the exec plugin (`exec:java`). With Quarkus, `dev` runs
+`quarkus:dev`.
 
-### When two files have a task with the same name
+**Gradle** gives `build`, `assemble`, `test`, `check` and `clean`. `run`
+starts the app with the `application` plugin (`run`) or Spring Boot
+(`bootRun`). With Quarkus, `dev` runs `quarkusDev`. Other Gradle tasks work
+too, they just aren't listed, because asking Gradle for them takes seconds.
+Gradle commands run in your current folder, so in a subproject they run its
+tasks.
 
-The source listed first in `run help` wins (in the order of the table above).
-The other one is greyed out in the help, and you can still run it with a
-prefix:
+Both use the project's wrapper (`mvnw`, `gradlew`) when there is one.
 
-```sh
-run test        # runs the package.json script
-run make:test   # runs the Makefile target
-```
-
-### Commands that aren't tasks
-
-If the name isn't a task, `run` passes it and its arguments to the project's
-own tool, so `run` works as an alias for it:
-
-```sh
-run add serde               # → cargo add serde            (in a Rust project)
-run install                 # → pnpm install               (in a pnpm project)
-run get golang.org/x/text   # → go get golang.org/x/text   (in a Go project)
-run dependency:tree         # → ./mvnw dependency:tree     (in a Maven project)
-run :app:dependencies       # → ./gradlew :app:dependencies (in a Gradle project)
-run add httpx               # → uv add httpx               (in a uv project)
-run --version               # → cargo --version
-```
-
-The tool is the first of npm (or pnpm, yarn, bun), deno, composer, the Python
-tool (or pip), cargo, go, Maven and Gradle that the project uses. `run help` names it on its last line. `make` and `just`
-are never picked this way, so in a project with a Makefile and a Cargo.toml,
-`run tree` runs `cargo tree`.
-
-To send a command to a particular tool, prefix it with the source, which also
-works for `make` and `just`:
-
-```sh
-run cargo:tree         # → cargo tree       (when package.json would be picked)
-run make:out/app.o     # → make -f Makefile out/app.o
-```
-
-Mistyped names are passed on too, and the tool reports the error. In a project with only a Makefile or
-justfile, `run` reports an unknown task itself and suggests similar names.
-
-### Running scripts
-
-`run` followed by a file runs it with the interpreter for its extension, in any
-folder, even one with no task files:
-
-```sh
-run test.sh            # → bash test.sh
-run scripts/seed.py    # → .venv/bin/python scripts/seed.py
-run tools/gen.ts -v    # → node tools/gen.ts -v
-```
-
-| Extension             | Runs with                                                   |
-| --------------------- | ----------------------------------------------------------- |
-| `.sh`, `.bash`        | `bash`                                                      |
-| `.zsh`, `.fish`       | `zsh`, `fish`                                               |
-| `.js`, `.mjs`, `.cjs` | `node`                                                      |
-| `.ts`, `.mts`, `.cts` | `node` (Node 24+ runs TypeScript directly)                  |
-| `.py`                 | the project's `.venv` or `venv` Python, otherwise `python3` |
-| `.rb`, `.php`, `.pl`  | `ruby`, `php`, `perl`                                       |
-| `.go`                 | `go run`                                                    |
-| `.java`               | `java` (Java 11+ runs a source file directly)               |
-| `.ps1`                | `pwsh -File`                                                |
-
-The script runs in your current folder, and the path is used as you typed it.
-A task with the same name still wins (a Makefile target called `build.sh`, for
-example). If the file doesn't exist, `run` says so and doesn't pass it to the
-project's tool.
-
-### Examples
-
-```sh
-run dev                     # start the dev server, whatever the project uses
-run test --watch            # extra arguments are passed to the task
-run make:build VERSION=2    # pick the Makefile when names clash
-run add react               # not a task: runs pnpm add react
-run deploy.sh staging       # a script: runs bash deploy.sh staging
-```
-
-## Colour
-
-Output is coloured when it goes to a terminal. Set `NO_COLOR=1` to turn colour
-off, or `FORCE_COLOR=1` to keep it when piping.
+</details>
 
 ## Development
 

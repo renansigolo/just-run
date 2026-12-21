@@ -717,6 +717,22 @@ const CARGO_COMMANDS: &[(&str, &str)] = &[
     ("update", "Update dependencies in Cargo.lock"),
 ];
 
+/// Tasks that run a cargo command under another name. A cargo alias with the
+/// same name wins, since cargo would run that.
+const CARGO_SHORTCUTS: &[(&str, &str, &[&str])] = &[
+    ("lint", "Lint the code", &["clippy"]),
+    (
+        "fix",
+        "Automatically fix the codebase",
+        &["clippy", "--fix"],
+    ),
+    (
+        "release",
+        "Build with optimizations",
+        &["build", "--release"],
+    ),
+];
+
 /// Cargo reads .cargo/config.toml (or the older .cargo/config) in the folder
 /// it runs in and every parent, then in $CARGO_HOME. The closest definition wins.
 fn cargo_aliases(dir: &Path) -> Vec<(String, String)> {
@@ -752,21 +768,28 @@ fn cargo_aliases(dir: &Path) -> Vec<(String, String)> {
 }
 
 fn load_cargo(dir: &Path, _file: &Path) -> Option<Source> {
-    let mut tasks: Vec<Task> = cargo_aliases(dir)
-        .into_iter()
-        .filter(|(name, _)| !CARGO_COMMANDS.iter().any(|(c, _)| c == name))
-        .map(|(name, cmd)| Task::new(name, format!("alias: {cmd}")))
-        .collect();
-    tasks.extend(
-        CARGO_COMMANDS
-            .iter()
-            .map(|(name, desc)| Task::new(*name, *desc)),
-    );
+    let mut list = TaskList::default();
+    for (name, cmd) in cargo_aliases(dir) {
+        if !CARGO_COMMANDS.iter().any(|(c, _)| *c == name) {
+            list.add(&name, format!("alias: {cmd}"), vec![name.clone()]);
+        }
+    }
+    for (name, desc) in CARGO_COMMANDS {
+        list.add(name, *desc, strings(&[name]));
+    }
+    for (name, desc, args) in CARGO_SHORTCUTS {
+        list.add(
+            name,
+            format!("{desc} (cargo {})", args.join(" ")),
+            strings(args),
+        );
+    }
+    let (tasks, argv) = list.into_parts();
     Some(
         Source::new(
             "Cargo.toml",
             tasks,
-            |t, args| ("cargo".into(), with_args(vec![t.to_string()], args)),
+            move |t, args| ("cargo".into(), with_args(argv(t), args)),
             |args| ("cargo".into(), args.to_vec()),
         )
         .fallback()

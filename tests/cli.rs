@@ -227,12 +227,57 @@ mod running {
                 ".cargo/config.toml",
                 "[alias]\nxt = [\"run\", \"-p\", \"xtask\"]\n",
             );
-        assert!(stdout(&p.run(&[])).contains("xt      alias: run -p xtask"));
+        assert!(stdout(&p.run(&[])).contains("xt       alias: run -p xtask"));
         let d = p.dir();
         check(
             &p.run(&["xt"]),
             "cargo xt",
             &format!("cargo [{}] xt", d.display()),
+        );
+    }
+
+    #[test]
+    fn cargo_shortcuts() {
+        let p = Project::new();
+        p.stub("cargo")
+            .file("Cargo.toml", "[package]\nname = \"x\"\n");
+        let help = stdout(&p.run(&[]));
+        assert!(
+            help.contains("lint     Lint the code (cargo clippy)"),
+            "{help}"
+        );
+        assert!(
+            help.contains("release  Build with optimizations (cargo build --release)"),
+            "{help}"
+        );
+        let d = p.dir();
+        check(
+            &p.run(&["lint", "--", "-D", "warnings"]),
+            "cargo clippy -- -D warnings",
+            &format!("cargo [{}] clippy -- -D warnings", d.display()),
+        );
+        check(
+            &p.run(&["release"]),
+            "cargo build --release",
+            &format!("cargo [{}] build --release", d.display()),
+        );
+    }
+
+    #[test]
+    fn cargo_alias_wins_over_shortcut() {
+        let p = Project::new();
+        p.stub("cargo")
+            .file("Cargo.toml", "[package]\nname = \"x\"\n")
+            .file(
+                ".cargo/config.toml",
+                "[alias]\nrelease = \"build --release --locked\"\n",
+            );
+        assert!(!stdout(&p.run(&[])).contains("Build with optimizations"));
+        let d = p.dir();
+        check(
+            &p.run(&["release"]),
+            "cargo release",
+            &format!("cargo [{}] release", d.display()),
         );
     }
 
