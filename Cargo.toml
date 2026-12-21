@@ -1,0 +1,25 @@
+[package]
+name = "just-run"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "One command for every project's tasks: finds package.json, Makefile, justfile, deno.json, composer.json, pyproject.toml, Cargo.toml, go.mod, pom.xml or build.gradle and runs the task with the right tool."
+readme = "README.md"
+keywords = ["task-runner", "cli", "make", "npm", "just"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "run"
+path = "src/main.rs"
+
+[dependencies]
+regex = "1.13.2"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+terminal_size = "0.4.4"
+toml = { version = "1.2.3", features = ["preserve_order"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
