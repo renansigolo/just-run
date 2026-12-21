@@ -131,15 +131,6 @@ only a Makefile or justfile, `run` suggests similar task names.
 **Colour** is on in a terminal. Set `NO_COLOR=1` to turn it off, or
 `FORCE_COLOR=1` to keep it when piping.
 
-**A shorter name.** `run` uses whatever name you call it by. To use `jr`, link
-it from a folder on your `PATH`:
-
-```sh
-ln -s "$(command -v run)" ~/.local/bin/jr
-```
-
-Avoid names your shell already uses: in zsh, `r` is a built-in command.
-
 ## Details by project type
 
 <details>

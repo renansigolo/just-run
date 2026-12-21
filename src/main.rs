@@ -14,25 +14,11 @@ mod style;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
-use std::sync::OnceLock;
 
 use sources::{Cmd, SOURCES, Source};
 use style::{bold, bold_cyan, dim, err_dim, err_red, green, tilde, yellow};
 
-/// The name this was called by, e.g. `jr` through a symlink.
-fn name() -> &'static str {
-    static NAME: OnceLock<String> = OnceLock::new();
-    NAME.get_or_init(|| {
-        std::env::args_os()
-            .next()
-            .and_then(|a| {
-                Path::new(&a)
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-            })
-            .unwrap_or_else(|| "run".into())
-    })
-}
+const NAME: &str = "run";
 
 fn cwd() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|e| {
@@ -47,14 +33,14 @@ fn cwd() -> PathBuf {
 // ---------- help ----------
 
 fn scripts_hint() -> String {
-    let n = name();
+    let n = NAME;
     format!(
         "Scripts: {n} <file>.sh → bash <file>.sh (also .py, .js, .ts, .rb, .php, .go, .java and more)"
     )
 }
 
 fn help_text(dir: &Path, sources: &[Source]) -> String {
-    let n = name();
+    let n = NAME;
     let mut out = format!(
         "{} {}  {}\n\n",
         bold(n),
@@ -297,7 +283,7 @@ fn run_task(dir: &Path, sources: &[Source], query: &str, args: &[String]) -> ! {
         }
         eprintln!(
             "{}",
-            err_dim(&format!("Run '{} help' to see available tasks.", name()))
+            err_dim(&format!("Run '{} help' to see available tasks.", NAME))
         );
         exit(1);
     };
