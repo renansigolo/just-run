@@ -165,6 +165,17 @@ fn missing_tool() {
     assert!(stderr(&out).contains("'just' is not installed or not on your PATH."));
 }
 
+#[test]
+fn separator_without_a_task() {
+    let p = Project::new();
+    p.file("Makefile", "a:\n");
+    for args in [&["a", "+"][..], &["//", "a"], &["a", "+", "//", "a"]] {
+        let out = p.run(args);
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert!(stderr(&out).contains("Missing a task next to"), "{args:?}");
+    }
+}
+
 #[cfg(unix)]
 mod running {
     use super::*;
@@ -385,5 +396,116 @@ mod running {
             "bash deploy.sh staging",
             &format!("bash [{}] deploy.sh staging", d.display()),
         );
+    }
+
+    /// A project whose tasks are run by the real shell, through a fake `make`.
+    fn shell_tasks(tasks: &[(&str, &str)]) -> Project {
+        let p = Project::new();
+        p.stub("make");
+        let names: String = tasks.iter().map(|(n, _)| format!("{n}:\n")).collect();
+        p.file("Makefile", &names);
+        // Called as: make -f Makefile <task> [args...]
+        let cases: String = tasks
+            .iter()
+            .map(|(n, body)| format!("{n}) {body} ;;\n"))
+            .collect();
+        fs::write(
+            p.root.join("bin/make"),
+            format!("#!/bin/sh\nshift 2\ntask=$1\nshift\ncase $task in\n{cases}esac\n"),
+        )
+        .unwrap();
+        p
+    }
+
+    #[test]
+    fn in_order_with_arguments() {
+        let p = shell_tasks(&[("a", "echo a $*"), ("b", "echo b $*; exit 4")]);
+        let out = p.run(&["a", "X=1", "+", "b", "+nightly", "http://x"]);
+        assert_eq!(stdout(&out), "a X=1\nb +nightly http://x\n");
+        assert_eq!(out.status.code(), Some(4));
+    }
+
+    #[test]
+    fn in_order_stops_at_a_failure() {
+        let p = shell_tasks(&[("a", "echo a; exit 3"), ("b", "echo b"), ("c", "echo c")]);
+        let out = p.run(&["a", "+", "b", "//", "c"]);
+        assert_eq!(stdout(&out), "a\n");
+        assert_eq!(out.status.code(), Some(3));
+        let err = stderr(&out);
+        assert!(err.contains("a failed (exit code 3)"), "{err}");
+        assert!(err.contains("Skipped: b, c"), "{err}");
+    }
+
+    #[test]
+    fn unknown_task_stops_everything_from_starting() {
+        let p = shell_tasks(&[("a", "echo a")]);
+        let out = p.run(&["a", "+", "nope"]);
+        assert_eq!(stdout(&out), "");
+        assert_eq!(out.status.code(), Some(1));
+        assert!(stderr(&out).contains("Unknown task: nope"));
+    }
+
+    #[test]
+    fn a_step_can_create_the_next_steps_script() {
+        let p = shell_tasks(&[("a", "echo 'echo made' > out.sh")]);
+        let out = p.run(&["a", "+", "out.sh"]);
+        assert_eq!(stdout(&out), "made\n");
+        assert!(out.status.success());
+    }
+
+    #[test]
+    fn parallel_tasks_overlap_and_are_labelled() {
+        // Each waits (up to 5s) for the other to start, so in order they'd fail.
+        let meet = |me: &str, other: &str| {
+            format!(
+                "touch {me}.on; i=0; while [ ! -e {other}.on ]; do \
+                 i=$((i+1)); [ $i -gt 50 ] && exit 9; sleep 0.1; done; \
+                 echo {me} out; printf '{me} err' >&2"
+            )
+        };
+        let (a, b) = (meet("a", "long"), meet("long", "a"));
+        let p = shell_tasks(&[("a", &a), ("long", &b), ("c", "echo c")]);
+        let out = p.run(&["a", "//", "long", "+", "c"]);
+        let text = stdout(&out);
+        assert!(out.status.success(), "{text}{}", stderr(&out));
+        let mut lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.pop(), Some("c"), "c runs last, unlabelled");
+        lines.sort();
+        assert_eq!(lines, ["a    │ a out", "long │ long out"]);
+        let err = stderr(&out);
+        assert!(err.contains("a    │ a err\n"), "{err}");
+        assert!(err.contains("long │ → make -f Makefile long\n"), "{err}");
+    }
+
+    #[test]
+    fn parallel_waits_for_all_and_fails_if_any_does() {
+        let p = shell_tasks(&[("a", "exit 5"), ("b", "sleep 0.3; echo done")]);
+        let out = p.run(&["b", "//", "a"]);
+        assert_eq!(stdout(&out), "b │ done\n");
+        assert_eq!(out.status.code(), Some(5));
+        assert!(stderr(&out).contains("a failed (exit code 5)"));
+    }
+
+    #[test]
+    fn only_the_last_parallel_task_gets_the_input() {
+        // `a` would take the input, or see it end, if it were shared or closed.
+        let a = "exec 3<&0; cat <&3 & sleep 0.4; kill $! && echo still open";
+        let p = shell_tasks(&[("a", a), ("b", "sleep 0.2; read x; echo got $x")]);
+        let mut child = Command::new(BIN)
+            .args(["a", "//", "b"])
+            .current_dir(p.dir())
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", p.root.join("bin").display()),
+            )
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        use std::io::Write;
+        child.stdin.take().unwrap().write_all(b"hi\n").unwrap();
+        let text = stdout(&child.wait_with_output().unwrap());
+        assert!(text.contains("b │ got hi"), "{text}");
+        assert!(text.contains("a │ still open"), "{text}");
     }
 }

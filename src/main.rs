@@ -6,7 +6,10 @@
 //!   run help                list available commands
 //!   run <task> [args...]    run a task
 //!   run <source>:<task>     run a task from a specific source (e.g. make:build)
+//!   run <task> + <task>     run tasks one after the other
+//!   run <task> // <task>    run tasks in parallel
 
+mod chain;
 mod parse;
 mod sources;
 mod style;
@@ -104,6 +107,12 @@ fn help_text(dir: &Path, sources: &[Source]) -> String {
         "{}\n",
         dim(&format!(
             "Usage: {n} <task> [args...]    {n} <source>:<task> to pick a specific source"
+        ))
+    );
+    out += &format!(
+        "{}\n",
+        dim(&format!(
+            "Several tasks: {n} <task> + <task> in order, {n} <task> // <task> in parallel"
         ))
     );
     out += &format!("{}\n", dim(&scripts_hint()));
@@ -226,12 +235,18 @@ fn extension(file: &str) -> String {
 }
 
 /// The command to run `file` as a script, or None if it has no known
-/// extension. Err if the extension is known but the file doesn't exist.
-fn script_command(project_dir: &Path, file: &str, args: &[String]) -> Result<Option<Cmd>, String> {
+/// extension. Err if the extension is known but the file doesn't exist, unless
+/// `may_appear`: an earlier step can still create it.
+fn script_command(
+    project_dir: &Path,
+    file: &str,
+    args: &[String],
+    may_appear: bool,
+) -> Result<Option<Cmd>, String> {
     let Some(mut runner) = script_runner(&extension(file), project_dir) else {
         return Ok(None);
     };
-    if !Path::new(file).is_file() {
+    if !may_appear && !Path::new(file).is_file() {
         return Err(format!("No such file: {file}"));
     }
     let cmd = runner.remove(0);
@@ -242,12 +257,28 @@ fn script_command(project_dir: &Path, file: &str, args: &[String]) -> Result<Opt
 
 // ---------- running ----------
 
-fn run_task(dir: &Path, sources: &[Source], query: &str, args: &[String]) -> ! {
+/// A command that's ready to run.
+struct Job {
+    /// The task as typed.
+    name: String,
+    cmd: String,
+    args: Vec<String>,
+    dir: PathBuf,
+}
+
+/// Finds the command for a task; if there's none, says why and exits.
+fn find_job(dir: &Path, sources: &[Source], query: &str, args: &[String], may_appear: bool) -> Job {
+    let job = |(cmd, args): Cmd, dir: PathBuf| Job {
+        name: query.into(),
+        cmd,
+        args,
+        dir,
+    };
     let hit = resolve(sources, query);
     // A script file comes after tasks but before passing a command to a tool.
     if hit.as_ref().is_none_or(|h| h.fallback) {
-        match script_command(dir, query, args) {
-            Ok(Some((cmd, cmd_args))) => exec(&cmd, &cmd_args, &cwd()),
+        match script_command(dir, query, args, may_appear) {
+            Ok(Some(cmd)) => return job(cmd, cwd()),
             Ok(None) => {}
             Err(e) => {
                 eprintln!("{}", err_red(&e));
@@ -288,7 +319,7 @@ fn run_task(dir: &Path, sources: &[Source], query: &str, args: &[String]) -> ! {
         exit(1);
     };
 
-    let (cmd, cmd_args) = if hit.is_task {
+    let cmd = if hit.is_task {
         hit.src.run(&hit.name, args)
     } else {
         let mut all = vec![hit.name.clone()];
@@ -300,35 +331,46 @@ fn run_task(dir: &Path, sources: &[Source], query: &str, args: &[String]) -> ! {
     } else {
         hit.src.dir.clone()
     };
-    exec(&cmd, &cmd_args, &dir)
+    job(cmd, dir)
 }
 
-/// Shows the command, then runs it in `dir` in place of this process (on
-/// Windows: runs it and exits with its exit code).
-fn exec(cmd: &str, args: &[String], dir: &Path) -> ! {
-    // Show paths we found (a virtualenv's python, a wrapper) relative to here.
-    let here = cwd();
-    let short = |p: &str| -> String {
-        let path = Path::new(p);
-        if !path.is_absolute() {
-            return p.into();
-        }
-        let rel = style::relative(&here, path);
-        let home = tilde(path);
-        if rel.chars().count() <= home.chars().count() {
-            rel
-        } else {
-            home
-        }
-    };
-    let shown: Vec<String> = std::iter::once(cmd)
-        .chain(args.iter().map(String::as_str))
-        .map(short)
-        .collect();
-    eprintln!("{}", err_dim(&format!("→ {}", shown.join(" "))));
+impl Job {
+    fn command(&self) -> Command {
+        let mut command = Command::new(&self.cmd);
+        command.args(&self.args).current_dir(&self.dir);
+        command
+    }
 
-    let mut command = Command::new(cmd);
-    command.args(args).current_dir(dir);
+    /// The command as shown before it runs.
+    fn shown(&self) -> String {
+        // Show paths we found (a virtualenv's python, a wrapper) relative to here.
+        let here = cwd();
+        let short = |p: &str| -> String {
+            let path = Path::new(p);
+            if !path.is_absolute() {
+                return p.into();
+            }
+            let rel = style::relative(&here, path);
+            let home = tilde(path);
+            if rel.chars().count() <= home.chars().count() {
+                rel
+            } else {
+                home
+            }
+        };
+        let parts: Vec<String> = std::iter::once(self.cmd.as_str())
+            .chain(self.args.iter().map(String::as_str))
+            .map(short)
+            .collect();
+        format!("→ {}", parts.join(" "))
+    }
+}
+
+/// Shows the command, then runs it in place of this process (on Windows: runs
+/// it and exits with its exit code).
+fn exec(job: &Job) -> ! {
+    eprintln!("{}", err_dim(&job.shown()));
+    let mut command = job.command();
     #[cfg(unix)]
     let err = std::os::unix::process::CommandExt::exec(&mut command);
     #[cfg(not(unix))]
@@ -336,15 +378,36 @@ fn exec(cmd: &str, args: &[String], dir: &Path) -> ! {
         Ok(status) => exit(status.code().unwrap_or(1)),
         Err(e) => e,
     };
-    if err.kind() == std::io::ErrorKind::NotFound {
-        eprintln!(
-            "{}",
-            err_red(&format!("'{cmd}' is not installed or not on your PATH."))
-        );
-    } else {
-        eprintln!("{}", err_red(&format!("Couldn't run {cmd}: {err}")));
-    }
+    eprintln!("{}", err_red(&spawn_error(job, &err)));
     exit(127)
+}
+
+/// Why a command didn't start.
+fn spawn_error(job: &Job, err: &std::io::Error) -> String {
+    let cmd = &job.cmd;
+    if err.kind() == std::io::ErrorKind::NotFound {
+        format!("'{cmd}' is not installed or not on your PATH.")
+    } else {
+        format!("Couldn't run {cmd}: {err}")
+    }
+}
+
+/// Runs the tasks in `args`. All of them are looked up before any starts.
+fn run_tasks(dir: &Path, sources: &[Source], args: &[String]) -> ! {
+    let steps = chain::split(args).unwrap_or_else(|e| {
+        eprintln!("{}", err_red(&e));
+        exit(1)
+    });
+    let jobs: Vec<Vec<Job>> = steps
+        .iter()
+        .enumerate()
+        .map(|(i, step)| {
+            step.iter()
+                .map(|task| find_job(dir, sources, &task[0], &task[1..], i > 0))
+                .collect()
+        })
+        .collect();
+    chain::run(&jobs)
 }
 
 fn main() {
@@ -358,6 +421,6 @@ fn main() {
         Some((first, _)) if matches!(first.as_str(), "help" | "-h" | "--help" | "ls" | "list") => {
             show_help(&dir, &sources)
         }
-        Some((first, rest)) => run_task(&dir, &sources, first, rest),
+        Some(_) => run_tasks(&dir, &sources, &args),
     }
 }

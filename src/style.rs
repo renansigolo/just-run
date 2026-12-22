@@ -13,7 +13,7 @@ pub enum Stream {
 /// Colour goes to a terminal only. NO_COLOR turns it off; FORCE_COLOR
 /// (1, 2, 3, true or empty) keeps it when piping. Stdout and stderr are
 /// checked separately.
-fn enabled(stream: Stream) -> bool {
+pub fn enabled(stream: Stream) -> bool {
     static OUT: OnceLock<bool> = OnceLock::new();
     static ERR: OnceLock<bool> = OnceLock::new();
     let cell = match stream {
@@ -55,6 +55,8 @@ const RED: (u8, u8) = (31, 39);
 const GREEN: (u8, u8) = (32, 39);
 const YELLOW: (u8, u8) = (33, 39);
 const CYAN: (u8, u8) = (36, 39);
+const MAGENTA: (u8, u8) = (35, 39);
+const BLUE: (u8, u8) = (34, 39);
 
 pub fn bold(s: &str) -> String {
     paint(&[BOLD], s, Stream::Out)
@@ -76,6 +78,13 @@ pub fn err_dim(s: &str) -> String {
 }
 pub fn err_red(s: &str) -> String {
     paint(&[RED], s, Stream::Err)
+}
+
+/// The label of the nth parallel task, each in its own colour (not red, which
+/// is for errors).
+pub fn label(n: usize, s: &str, stream: Stream) -> String {
+    const COLOURS: [(u8, u8); 5] = [CYAN, MAGENTA, YELLOW, GREEN, BLUE];
+    paint(&[COLOURS[n % COLOURS.len()]], s, stream)
 }
 
 pub fn home_dir() -> Option<std::path::PathBuf> {

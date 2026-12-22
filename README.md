@@ -68,6 +68,8 @@ them.
 | `run <command>`        | Not a task? It's passed to the project's tool: `run add react` |
 | `run <file> [args...]` | Run a script with the right interpreter: `run deploy.sh`       |
 | `run <source>:<task>`  | Run a task from a specific file: `run make:test`               |
+| `run <task> + <task>`  | Run tasks one after the other: `run lint + test`               |
+| `run <task> // <task>` | Run tasks in parallel: `run lint // test`                      |
 
 `run` shows the command it calls (`→ pnpm run test`) and exits with that
 command's exit code, so it also works in scripts and CI.
@@ -83,7 +85,24 @@ run test --watch           # pass extra arguments to the task
 run add react              # not a task, so it runs: pnpm add react
 run make:build VERSION=2   # pick the Makefile's build when two files have one
 run deploy.sh staging      # a script: bash deploy.sh staging
+run lint // test + build   # lint and test in parallel, then build
 ```
+
+### Several tasks
+
+Put spaces around `+` and `//`. Each task can have its own arguments:
+`run test --watch // dev --port 3000`.
+
+- **`+` (in order)** stops at the first task that fails.
+- **`//` (in parallel)** labels each line of output with its task. It waits for
+  every task, even if one fails. Only the last task gets the keyboard, so put
+  the one you want to control last: `run lint // test` lets you press `q` to
+  quit Vitest. Ctrl+C stops them all.
+- **Together,** `//` groups first: `run lint // test + build` starts `build`
+  once `lint` and `test` have both passed.
+
+If a task fails, `run` exits with its exit code. A `+` or `//` on its own is
+always a separator, so it can't be passed to a task as an argument.
 
 ## Supported projects
 
