@@ -254,7 +254,7 @@ mod running {
             .file("Cargo.toml", "[package]\nname = \"x\"\n");
         let help = stdout(&p.run(&[]));
         assert!(
-            help.contains("lint     Lint the code (cargo clippy)"),
+            help.contains("\n\n  Shortcuts\n  lint     Lint the code (cargo clippy)"),
             "{help}"
         );
         assert!(
@@ -343,7 +343,7 @@ mod running {
         p.stub("go").file("go.mod", "module x\n");
         let help = stdout(&p.run(&[]));
         assert!(
-            help.contains("Run the current package (go run .)"),
+            help.contains("\n\n  Shortcuts\n  dev       Run the current package (go run .)"),
             "{help}"
         );
         check(

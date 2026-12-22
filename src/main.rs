@@ -86,7 +86,13 @@ fn help_text(dir: &Path, sources: &[Source]) -> String {
         if s.tasks.is_empty() {
             out += &format!("  {}\n", dim("(no tasks)"));
         }
+        // Shortcuts come after the source's other tasks, under their own heading.
+        let mut in_shortcuts = false;
         for t in &s.tasks {
+            if t.shortcut && !in_shortcuts {
+                in_shortcuts = true;
+                out += &format!("\n  {}\n", bold("Shortcuts"));
+            }
             let shadowed = first_owner(&t.name) != Some(s.id);
             let padded = format!("{:<name_width$}", t.name);
             let room = width.saturating_sub(name_width + 6).max(10);

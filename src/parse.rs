@@ -7,6 +7,8 @@ use std::collections::HashSet;
 pub struct Task {
     pub name: String,
     pub desc: String,
+    /// A command `run` adds under another name; listed separately in the help.
+    pub shortcut: bool,
 }
 
 impl Task {
@@ -14,6 +16,7 @@ impl Task {
         Task {
             name: name.into(),
             desc: desc.into(),
+            shortcut: false,
         }
     }
 }

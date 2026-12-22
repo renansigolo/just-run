@@ -527,6 +527,17 @@ impl TaskList {
         self.argv.push((name.to_string(), argv));
         self.tasks.push(Task::new(name, desc));
     }
+    /// Adds shortcuts for `tool`'s commands, except those whose name is taken.
+    fn add_shortcuts(&mut self, tool: &str, shortcuts: &[(&str, &str, &[&str])]) {
+        let first = self.tasks.len();
+        for (name, desc, args) in shortcuts {
+            let desc = format!("{desc} ({tool} {})", args.join(" "));
+            self.add(name, desc, strings(args));
+        }
+        for task in &mut self.tasks[first..] {
+            task.shortcut = true;
+        }
+    }
     fn into_parts(self) -> (Vec<Task>, impl Fn(&str) -> Vec<String>) {
         let argv = self.argv;
         (self.tasks, move |t: &str| {
@@ -777,13 +788,7 @@ fn load_cargo(dir: &Path, _file: &Path) -> Option<Source> {
     for (name, desc) in CARGO_COMMANDS {
         list.add(name, *desc, strings(&[name]));
     }
-    for (name, desc, args) in CARGO_SHORTCUTS {
-        list.add(
-            name,
-            format!("{desc} (cargo {})", args.join(" ")),
-            strings(args),
-        );
-    }
+    list.add_shortcuts("cargo", CARGO_SHORTCUTS);
     let (tasks, argv) = list.into_parts();
     Some(
         Source::new(
@@ -829,13 +834,14 @@ fn load_go(_dir: &Path, file: &Path) -> Option<Source> {
         }
         list.add(&name, format!("tool: {pkg}"), strings(&["tool", &pkg]));
     }
-    for (name, desc, args) in GO_COMMANDS.iter().chain(GO_SHORTCUTS) {
+    for (name, desc, args) in GO_COMMANDS {
         list.add(
             name,
             format!("{desc} (go {})", args.join(" ")),
             strings(args),
         );
     }
+    list.add_shortcuts("go", GO_SHORTCUTS);
     let (tasks, argv) = list.into_parts();
     Some(
         Source::new(

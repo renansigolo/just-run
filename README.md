@@ -228,7 +228,8 @@ With no virtualenv, `run help` says so and `python3` is used. Create one with
 <summary><b>Rust</b> (Cargo.toml)</summary>
 
 You get the common cargo commands (`build`, `check`, `test`, `run`, `bench`,
-`doc`, `fmt`, `clippy`, `clean`, `update`) and two shortcuts:
+`doc`, `fmt`, `clippy`, `clean`, `update`) and three shortcuts, listed
+separately in `run help`:
 
 ```sh
 run lint       # → cargo clippy
@@ -252,7 +253,7 @@ You get `build`, `test`, `run`, `vet`, `fmt`, `generate` and `tidy` (for
 `go mod tidy`). Each `tool` declared in go.mod (Go 1.24+) is a task under its
 short name: `run stringer` runs `go tool golang.org/x/tools/cmd/stringer`.
 
-There are also two shortcuts. A tool in go.mod named `dev` or `lint` replaces
+There are also two shortcuts, listed separately in `run help`. A tool in go.mod named `dev` or `lint` replaces
 the shortcut.
 
 ```sh
