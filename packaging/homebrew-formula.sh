@@ -24,7 +24,6 @@ sha() {
 
 # Read every checksum before printing, so a missing one stops the script.
 mac_arm=$(sha aarch64-apple-darwin)
-mac_intel=$(sha x86_64-apple-darwin)
 linux_arm=$(sha aarch64-unknown-linux-musl)
 linux_intel=$(sha x86_64-unknown-linux-musl)
 
@@ -35,14 +34,9 @@ class JustRun < Formula
   version "$version"
 
   on_macos do
-    on_arm do
-      url "$(url aarch64-apple-darwin)"
-      sha256 "$mac_arm"
-    end
-    on_intel do
-      url "$(url x86_64-apple-darwin)"
-      sha256 "$mac_intel"
-    end
+    depends_on arch: :arm64
+    url "$(url aarch64-apple-darwin)"
+    sha256 "$mac_arm"
   end
 
   on_linux do

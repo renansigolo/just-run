@@ -3,7 +3,7 @@
 Pushing a version tag runs [the release workflow](.github/workflows/release.yml), which:
 
 1. checks that the tag matches the `version` in `Cargo.toml`
-2. builds `run` for macOS (Apple Silicon and Intel) and Linux (x86_64 and ARM,
+2. builds `run` for macOS (Apple Silicon) and Linux (x86_64 and ARM,
    statically linked)
 3. publishes them as a GitHub release, each with a `.sha256` checksum file
 4. writes the Homebrew formula from those checksums, attaches it to the

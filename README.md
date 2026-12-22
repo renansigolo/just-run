@@ -25,7 +25,7 @@ $ run test
 
 ## Install
 
-With [Homebrew](https://brew.sh) (macOS and Linux):
+With [Homebrew](https://brew.sh) (Apple Silicon macOS and Linux):
 
 ```sh
 brew install renansigolo/tap/just-run
@@ -40,8 +40,8 @@ run
 <details>
 <summary>Other ways to install, update or remove it</summary>
 
-**From source**, with [Rust](https://rustup.rs) installed, in a copy of this
-repository:
+**From source** (also the way to try it on an Intel Mac), with
+[Rust](https://rustup.rs) installed, in a copy of this repository:
 
 ```sh
 cargo install --path .
