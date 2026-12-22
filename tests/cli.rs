@@ -340,6 +340,11 @@ mod running {
             "go run . --port 8080",
             &format!("go [{}] run . --port 8080", p.dir().display()),
         );
+        check(
+            &p.run(&["lint", "./..."]),
+            "go vet ./...",
+            &format!("go [{}] vet ./...", p.dir().display()),
+        );
     }
 
     #[test]

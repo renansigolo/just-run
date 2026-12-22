@@ -815,7 +815,10 @@ const GO_COMMANDS: &[(&str, &str, &[&str])] = &[
 
 /// Tasks that run a go command under another name. A tool in go.mod with the
 /// same name wins.
-const GO_SHORTCUTS: &[(&str, &str, &[&str])] = &[("dev", "Run the current package", &["run", "."])];
+const GO_SHORTCUTS: &[(&str, &str, &[&str])] = &[
+    ("dev", "Run the current package", &["run", "."]),
+    ("lint", "Report likely mistakes", &["vet"]),
+];
 
 fn load_go(_dir: &Path, file: &Path) -> Option<Source> {
     let text = read_text(file)?;

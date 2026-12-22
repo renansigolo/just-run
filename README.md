@@ -233,10 +233,12 @@ You get `build`, `test`, `run`, `vet`, `fmt`, `generate` and `tidy` (for
 `go mod tidy`). Each `tool` declared in go.mod (Go 1.24+) is a task under its
 short name: `run stringer` runs `go tool golang.org/x/tools/cmd/stringer`.
 
-There is also a shortcut, unless go.mod declares a tool named `dev`:
+There are also two shortcuts. A tool in go.mod named `dev` or `lint` replaces
+the shortcut.
 
 ```sh
 run dev        # → go run .
+run lint       # → go vet
 ```
 
 Go commands run in your current folder, so `run test` in a subpackage tests
