@@ -813,6 +813,10 @@ const GO_COMMANDS: &[(&str, &str, &[&str])] = &[
     ),
 ];
 
+/// Tasks that run a go command under another name. A tool in go.mod with the
+/// same name wins.
+const GO_SHORTCUTS: &[(&str, &str, &[&str])] = &[("dev", "Run the current package", &["run", "."])];
+
 fn load_go(_dir: &Path, file: &Path) -> Option<Source> {
     let text = read_text(file)?;
     let mut list = TaskList::default();
@@ -822,7 +826,7 @@ fn load_go(_dir: &Path, file: &Path) -> Option<Source> {
         }
         list.add(&name, format!("tool: {pkg}"), strings(&["tool", &pkg]));
     }
-    for (name, desc, args) in GO_COMMANDS {
+    for (name, desc, args) in GO_COMMANDS.iter().chain(GO_SHORTCUTS) {
         list.add(
             name,
             format!("{desc} (go {})", args.join(" ")),

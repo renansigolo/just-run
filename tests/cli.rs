@@ -327,6 +327,34 @@ mod running {
     }
 
     #[test]
+    fn go_shortcuts() {
+        let p = Project::new();
+        p.stub("go").file("go.mod", "module x\n");
+        let help = stdout(&p.run(&[]));
+        assert!(
+            help.contains("Run the current package (go run .)"),
+            "{help}"
+        );
+        check(
+            &p.run(&["dev", "--port", "8080"]),
+            "go run . --port 8080",
+            &format!("go [{}] run . --port 8080", p.dir().display()),
+        );
+    }
+
+    #[test]
+    fn go_tool_wins_over_shortcut() {
+        let p = Project::new();
+        p.stub("go")
+            .file("go.mod", "module x\n\ntool example.com/cmd/dev\n");
+        check(
+            &p.run(&["dev"]),
+            "go tool example.com/cmd/dev",
+            &format!("go [{}] tool example.com/cmd/dev", p.dir().display()),
+        );
+    }
+
+    #[test]
     fn gradle_wrapper_from_a_parent_folder() {
         let p = Project::new();
         p.file("settings.gradle.kts", "")
