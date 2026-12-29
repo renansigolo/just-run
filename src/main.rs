@@ -1,7 +1,7 @@
-//! run — finds task files (package.json, Makefile, justfile, deno.json,
-//! composer.json, pyproject.toml, requirements*.txt, Cargo.toml, go.mod,
-//! pom.xml, build.gradle) in the current folder (or the nearest parent that
-//! has any) and runs their tasks.
+//! run — finds task files (package.json, Makefile, justfile, composer.json,
+//! pyproject.toml, requirements*.txt, Cargo.toml, go.mod, pom.xml,
+//! build.gradle) in the current folder (or the nearest parent that has any)
+//! and runs their tasks.
 //!
 //!   run help                list available commands
 //!   run <task> [args...]    run a task

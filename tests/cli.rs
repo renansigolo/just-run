@@ -143,9 +143,9 @@ fn unknown_task_suggests_similar_names() {
 fn prefix_for_a_missing_source() {
     let p = Project::new();
     p.file("Makefile", "build:\n");
-    let out = p.run(&["deno:x"]);
+    let out = p.run(&["composer:x"]);
     assert_eq!(out.status.code(), Some(1));
-    assert!(stderr(&out).contains("No deno.json found for deno:x"));
+    assert!(stderr(&out).contains("No composer.json found for composer:x"));
 }
 
 #[test]

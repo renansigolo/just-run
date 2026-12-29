@@ -3,9 +3,8 @@
 **One command for every project's tasks.**
 
 Every project runs its tasks differently: `npm run`, `make`, `just`,
-`deno task`, `cargo`, `go`, `uv run`... With `run`, you don't have to
-remember which. Type `run test` and it finds the project's task file and
-calls the right tool.
+`cargo`, `go`, `uv run`... With `run`, you don't have to remember which. Type
+`run test` and it finds the project's task file and calls the right tool.
 
 ```console
 $ run
@@ -111,7 +110,6 @@ always a separator, so it can't be passed to a task as an argument.
 | `package.json`       | its `scripts`                                                  | npm, pnpm, yarn or bun (from the lockfile) |
 | `Makefile`           | its targets                                                    | `make`                                     |
 | `justfile`           | its recipes                                                    | `just`                                     |
-| `deno.json`          | its `tasks`                                                    | `deno task`                                |
 | `composer.json`      | its `scripts`                                                  | `composer run-script`                      |
 | `pyproject.toml`     | Poe, PDM and Hatch tasks, project scripts, `test` for pytest   | uv, poetry, pdm or hatch                   |
 | `requirements*.txt`  | `install`, `install:dev`, `test`                               | the project's `.venv` Python               |
@@ -182,10 +180,9 @@ instead: `run make:out/app.o`.
 </details>
 
 <details>
-<summary><b>Deno and Composer</b></summary>
+<summary><b>PHP</b> (composer.json)</summary>
 
-Descriptions come from a deno task's `description` and from composer's
-`scripts-descriptions`.
+Descriptions come from composer's `scripts-descriptions`.
 
 </details>
 

@@ -114,12 +114,6 @@ pub const SOURCES: &[SourceDef] = &[
         load: load_just,
     },
     SourceDef {
-        id: "deno",
-        files: &["deno.json"],
-        find: None,
-        load: load_deno,
-    },
-    SourceDef {
         id: "composer",
         files: &["composer.json"],
         find: None,
@@ -358,40 +352,7 @@ fn load_just(_dir: &Path, file: &Path) -> Option<Source> {
     ))
 }
 
-// ---------- deno, composer ----------
-
-fn load_deno(_dir: &Path, file: &Path) -> Option<Source> {
-    let cfg = read_json(file)?;
-    let tasks = cfg.get("tasks").filter(|t| truthy(t))?;
-    let tasks = tasks
-        .as_object()
-        .map(|o| {
-            o.iter()
-                .map(|(name, v)| {
-                    let desc = match v {
-                        Json::String(s) => s.clone(),
-                        _ => ["description", "command"]
-                            .iter()
-                            .filter_map(|k| v.get(k).filter(|d| truthy(d)))
-                            .map(json_text)
-                            .next()
-                            .unwrap_or_default(),
-                    };
-                    Task::new(name, desc)
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    Some(
-        Source::new(
-            "deno.json",
-            tasks,
-            |t, args| ("deno".into(), with_args(strings(&["task", t]), args)),
-            |args| ("deno".into(), args.to_vec()),
-        )
-        .fallback(),
-    )
-}
+// ---------- composer ----------
 
 fn load_composer(_dir: &Path, file: &Path) -> Option<Source> {
     let cfg = read_json(file)?;
