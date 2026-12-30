@@ -39,8 +39,8 @@ run
 <details>
 <summary>Other ways to install, update or remove it</summary>
 
-**From source** (also the way to try it on an Intel Mac), with
-[Rust](https://rustup.rs) installed, in a copy of this repository:
+**From source**, with [Rust](https://rustup.rs) installed, in a copy of this
+repository:
 
 ```sh
 cargo install --path .
