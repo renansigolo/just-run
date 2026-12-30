@@ -36,10 +36,6 @@ jobs:
       TARGET: aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --target "$TARGET"
-          rustup default stable
       - name: Build
         run: cargo build --release --locked --target "$TARGET"
       - name: Package
