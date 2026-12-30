@@ -4,7 +4,7 @@
 
 Every project runs its tasks differently: `npm run`, `make`, `just`,
 `cargo`, `go`, `uv run`... With `run`, you don't have to remember which. Type
-`run test` and it finds the project's task file and calls the right tool.
+`run <command>` and it finds the project's task file and calls the right tool.
 
 ```console
 $ run
@@ -24,7 +24,7 @@ $ run test
 
 ## Install
 
-With [Homebrew](https://brew.sh) (Apple Silicon macOS and Linux):
+With [Homebrew](https://brew.sh) on a Mac with Apple Silicon:
 
 ```sh
 brew install renansigolo/tap/just-run
@@ -36,27 +36,8 @@ Then try it in any project folder:
 run
 ```
 
-<details>
-<summary>Other ways to install, update or remove it</summary>
-
-**From source**, with [Rust](https://rustup.rs) installed, in a copy of this
-repository:
-
-```sh
-cargo install --path .
-```
-
-**Update:** `brew upgrade just-run`, or rerun `cargo install --path .`
-
-**Uninstall:** `brew uninstall just-run`, or `cargo uninstall just-run`
-
-**`command not found: run`?** Open a new terminal. If it still happens with
-Homebrew, check that `eval "$(brew shellenv)"` is in your `~/.zprofile`.
-
-</details>
-
-`run` only calls your project's tools (npm, make, cargo...). It doesn't install
-them.
+> `run` only calls your project's tools (npm, make, cargo...). It doesn't install
+> them.
 
 ## Usage
 
@@ -282,13 +263,37 @@ Both use the project's wrapper (`mvnw`, `gradlew`) when there is one.
 
 </details>
 
-## Development
+## Contributing
+
+You need [Rust](https://rustup.rs) 1.85 or later. Get the code:
 
 ```sh
-cargo test                     # unit and end-to-end tests
-cargo run -- help              # run it from source
-cargo build --release          # target/release/run
+git clone https://github.com/renansigolo/just-run.git
+cd just-run
 ```
+
+Try your changes and check them before opening a pull request:
+
+```sh
+cargo run -- help                             # run it without installing
+cargo test                                    # unit and end-to-end tests
+cargo fmt --check                             # formatting
+cargo clippy --all-targets -- -D warnings     # lints
+```
+
+### Install your local version
+
+To use your copy as the `run` command in other projects:
+
+```sh
+cargo install --path .
+```
+
+Run it again after each change to update it. To remove it, run
+`cargo uninstall just-run`. If you also have the Homebrew version, `which run`
+shows which one your terminal uses.
+
+### Releases
 
 To publish a release and update the Homebrew formula, see
 [RELEASING.md](RELEASING.md).

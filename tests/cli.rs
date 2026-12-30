@@ -25,7 +25,7 @@ impl Project {
         fs::create_dir_all(root.join("bin")).unwrap();
         fs::create_dir_all(root.join("home")).unwrap();
         fs::create_dir_all(root.join("p")).unwrap();
-        // Resolve /tmp → /private/tmp on macOS so paths compare as printed.
+        // Resolve /tmp → /private/tmp so paths compare as printed.
         let root = root.canonicalize().unwrap();
         Project { root }
     }
@@ -42,7 +42,6 @@ impl Project {
     }
 
     /// A stub for `tool` on the PATH that prints how it was called and exits 3.
-    #[cfg(unix)]
     fn stub(&self, tool: &str) -> &Self {
         use std::os::unix::fs::PermissionsExt;
         let path = self.root.join("bin").join(tool);
@@ -176,7 +175,6 @@ fn separator_without_a_task() {
     }
 }
 
-#[cfg(unix)]
 mod running {
     use super::*;
 

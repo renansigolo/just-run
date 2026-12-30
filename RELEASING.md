@@ -3,10 +3,9 @@
 Pushing a version tag runs [the release workflow](.github/workflows/release.yml), which:
 
 1. checks that the tag matches the `version` in `Cargo.toml`
-2. builds `run` for macOS (Apple Silicon) and Linux (x86_64 and ARM,
-   statically linked)
-3. publishes them as a GitHub release, each with a `.sha256` checksum file
-4. writes the Homebrew formula from those checksums, attaches it to the
+2. builds `run` for macOS on Apple Silicon
+3. publishes it as a GitHub release, with a `.sha256` checksum file
+4. writes the Homebrew formula from that checksum, attaches it to the
    release as `just-run.rb`, and commits it to your tap
 
 Users then install with `brew install renansigolo/tap/just-run`.
@@ -62,7 +61,7 @@ If a build fails, fix it, delete the release and the tag
 ## Checking a formula by hand
 
 `packaging/homebrew-formula.sh` is the script the workflow uses. Run it on a
-folder of `.sha256` files to see the formula a release would get:
+folder with the `.sha256` file to see the formula a release would get:
 
 ```sh
 gh release download v0.2.0 --pattern '*.sha256' --dir /tmp/sums

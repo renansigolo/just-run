@@ -109,7 +109,7 @@ const INTERRUPTED: i32 = 130;
 /// doesn't signal the others. This sends what it would have sent: SIGINT to
 /// the whole process group, this process included.
 fn interrupt_all() {
-    if cfg!(unix) && std::io::stdin().is_terminal() {
+    if std::io::stdin().is_terminal() {
         let _ = Command::new("kill").args(["-INT", "0"]).status();
     }
 }
@@ -180,7 +180,6 @@ fn report_failure(job: &Job, code: i32) {
 
 /// The exit code, or 128 + the signal that stopped the process, like a shell.
 fn exit_code(status: ExitStatus) -> i32 {
-    #[cfg(unix)]
     if let Some(signal) = std::os::unix::process::ExitStatusExt::signal(&status) {
         return 128 + signal;
     }

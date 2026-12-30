@@ -372,18 +372,11 @@ impl Job {
     }
 }
 
-/// Shows the command, then runs it in place of this process (on Windows: runs
-/// it and exits with its exit code).
+/// Shows the command, then runs it in place of this process.
 fn exec(job: &Job) -> ! {
     eprintln!("{}", err_dim(&job.shown()));
     let mut command = job.command();
-    #[cfg(unix)]
     let err = std::os::unix::process::CommandExt::exec(&mut command);
-    #[cfg(not(unix))]
-    let err = match command.status() {
-        Ok(status) => exit(status.code().unwrap_or(1)),
-        Err(e) => e,
-    };
     eprintln!("{}", err_red(&spawn_error(job, &err)));
     exit(127)
 }

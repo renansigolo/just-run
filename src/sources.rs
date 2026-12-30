@@ -612,19 +612,13 @@ fn requirements_files(dir: &Path) -> Vec<String> {
 /// The project's virtualenv Python (.venv, then venv), or the one on the
 /// PATH, and where it came from.
 fn venv_python(dir: &Path) -> (String, String) {
-    let bin = if cfg!(windows) {
-        "Scripts/python.exe"
-    } else {
-        "bin/python"
-    };
     for venv in [".venv", "venv"] {
-        let python = dir.join(venv).join(bin);
+        let python = dir.join(venv).join("bin/python");
         if python.exists() {
             return (python.to_string_lossy().into_owned(), venv.into());
         }
     }
-    let python = if cfg!(windows) { "python" } else { "python3" };
-    (python.into(), format!("no .venv, {python} from PATH"))
+    ("python3".into(), "no .venv, python3 from PATH".into())
 }
 
 /// The Python that runs scripts in a project.
@@ -831,10 +825,7 @@ fn build_tool(dir: &Path, wrapper: &str, tool: &str) -> (Vec<String>, String) {
             continue;
         }
         let path = file.to_string_lossy().into_owned();
-        #[cfg(unix)]
         let executable = std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o111 != 0;
-        #[cfg(not(unix))]
-        let executable = true;
         let cmd = if executable {
             vec![path]
         } else {
